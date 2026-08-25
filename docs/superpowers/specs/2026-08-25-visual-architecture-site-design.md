@@ -38,20 +38,20 @@
   - 安全层：Bash 防线、沙箱
   - 扩展层：MCP、Skills、Subagent、Hooks
   - 外围：持久化、TUI、任务系统
-- 每个节点一行"它解决什么问题"。首版 5 个核心节点可点击（高亮），其余灰显标"待补"，但占位可见 —— 让读者看到全貌的同时知道哪里能深入。
+- 节点内只放**标题**（短、宽度可控）；每个节点另配一句"它解决什么问题"（why），只在 hover/focus 时以 **HTML 绝对定位浮层**显示（不用 SVG text，规避 SVG 无自动换行的中文排版问题；不用 foreignObject）。首版 5 个核心节点可点击（高亮），其余灰显标"待补"，但占位可见 —— 让读者看到全貌的同时知道哪里能深入。
 
 ### 2.2 子系统页 `/subsystems/:id`
 
 固定四段式叙事：
 
 1. **Why**：解决什么问题、不这样做会怎样、关键权衡（用"权衡卡片"呈现：选择 A 放弃 B 的理由）
-2. **What**：一张主图（架构分层图 / 流程图 / 状态机图，因子系统而异），讲清结构与职责边界；图中关键节点可点击，滚动定位到 How 中对应小节
+2. **What**：一张主图（架构分层图 / 流程图 / 管线图 / 状态机图，四种因子系统而异），讲清结构与职责边界；图中关键节点可点击，滚动定位到 How 中对应小节
 3. **How**：2–4 个关键实现片段，每段 = 一小段讲解 + 真实代码摘录（带 `文件:行号` 标注，语法高亮，可展开更多上下文）
-4. **延伸阅读**：链接到 `articles/` 对应文章（站内仅给出文章路径文本 —— 见 §4.4）
+4. **延伸阅读**：标注 `articles/` 对应文章（显示文章序号与文件路径文本，引导读者在仓库中阅读 —— 见 §4.4）
 
 ### 2.3 关于页 `/about`
 
-- 系列导览：20 篇文章全索引（含未做子系统页的，直接链文章）
+- 系列导览：20 篇文章全索引（含未做子系统页的，同样以路径文本标注）
 - 推荐阅读路径（沿用 README）：快速了解 02→04→09→11；安全线 05→11→12；取舍线 06→14→15→20
 - 源码统计（文件数、行数、目录全景）
 
@@ -59,31 +59,33 @@
 
 | id | 名称 | 对应文章 | 主图类型 |
 |---|---|---|---|
-| `bootstrap` | 启动链路与整体架构 | 01 | 分层架构图（启动链路流程：cli.tsx → main.tsx → init.ts → 装配层） |
-| `agent-loop` | Agent 主循环 | 02 | 状态机图（queryLoop 单轮生命周期 + 7 个 continue 点） |
-| `tool-system` | 工具系统 | 04 | 流程图（注册 → 调度分区 → runToolUse 生命周期） |
-| `permission` | 权限决策管线 | 11 | 管线图（规则 → 分类器 → handler 分流 → allow/deny/ask） |
-| `compaction` | 上下文压缩体系 | 09 | 分层图（五层压缩策略 + 阈值触发逻辑） |
+| `bootstrap` | 启动链路与整体架构 | 01 | 流程图（启动链路是带顺序的主链路：cli.tsx 快路径分发 → main.tsx → init.ts → 装配层，节点带序号） |
+| `agent-loop` | Agent 主循环 | 02 | 状态机图（简化形态：单轮生命周期 5 阶段横向主干 + 7 个 continue 决策点作为主干下方编号徽标行，**不画 7 条物理回边**，避免回边糊成一团） |
+| `tool-system` | 工具系统 | 04 | 流程图（注册 → 按 isConcurrencySafe 调度分区 → runToolUse 生命周期） |
+| `permission` | 权限决策管线 | 11 | 管线图（规则层主路径 → allow/deny/ask 三分支；**分类器画在 ask 分支的旁路上**，只作用于弹窗前的推测宽限与 auto mode，不是串行必经环节） |
+| `compaction` | 上下文压缩体系 | 09 | 分层图（五层压缩策略 + 阈值触发；**第五层标注"实验 · 门控 · 互斥"**——它是一组 feature-gated 实验策略，与前四层互斥/抑制，不是递进叠加） |
 
 ## 3. 页面与交互
 
 ### 3.1 总架构图交互
 
-- SVG 手工布局，分层色块 + 节点卡片
-- hover 节点：浮出一句 why；click：跳转子系统页
-- 灰显节点 hover 显示"待补 · 对应文章 NN"，click 不跳转
-- 不支持缩放/平移（图按一屏设计，YAGNI）；窄屏降级为纵向列表布局
+- SVG 手工布局，分层色块 + 节点卡片；节点内只放标题，一句 why 在 hover/focus 时以 HTML 浮层显示
+- 可访问性：可点节点用 react-router `<Link>` 包裹 SVG 节点元素（天然支持键盘与读屏）；灰显节点不可聚焦，用 `role="img"` + `aria-label="待补：对应文章 NN"` 暴露语义；浮层同时响应 hover 与 focus
+- click 可点节点：跳转子系统页；灰显节点 hover 显示"待补 · 对应文章 NN"，click 不跳转
+- 不支持缩放/平移（图按一屏设计，YAGNI）
+- 宽度适配：总图容器设 `min-width`（约 960px）+ `overflow-x: auto` 横向滚动兜底；视口 <720px 时降级为纵向卡片列表（非 SVG，纯 HTML），此时卡片**内联显示标题 + 一句 why**（触屏无 hover，浮层不可达）
 
 ### 3.2 子系统页交互
 
-- 左侧粘性大纲（Why / What / How 各小节 / 延伸阅读），滚动高亮当前节
+- 左侧粘性大纲（Why / What / How 各小节 / 延伸阅读），当前节用 IntersectionObserver 滚动高亮
 - What 图节点 click → 平滑滚动到 How 对应小节
-- 代码块：`文件:行号` 芯片 + 语法高亮 + "展开上下文"按钮（默认显示摘录，展开显示更多行）
+- **HashRouter 下页内滚动机制（重要）**：hash 已被路由占用，**禁止 `href="#..."` 页内锚点**（会顶掉路由）。图节点与大纲项一律用 `<button>` + `element.scrollIntoView({ behavior: 'smooth' })`，只滚动不改 URL
+- 代码块：`文件:行号` 芯片 + 语法高亮 + "展开上下文"按钮（默认显示摘录，展开时整体替换为 context 完整片段）
 - 深色/浅色跟随系统（`prefers-color-scheme`），不做手动切换（MVP）
 
 ### 3.3 路由
 
-`/`、`/subsystems/:id`、`/about`，用 `react-router-dom`。未知路由 → 404 页（简单返回首页链接）。
+用 **HashRouter**（`/#/subsystems/agent-loop`）：与 `base: './'` 相对路径产物天然兼容，静态托管无需 SPA fallback，深链接刷新不 404，甚至 file:// 直开可跑。路由表：`/`、`/subsystems/:id`、`/about`，未知 hash 路由 → 404 页（简单返回首页链接）。**不用 BrowserRouter**——它与 `base: './'` 冲突，深链刷新时 `./assets/*` 会相对深路径解析导致全灭。
 
 ## 4. 技术方案
 
@@ -93,7 +95,7 @@
 
 ```
 site/
-  package.json          # vite, react, react-dom, react-router-dom, typescript, shiki, vitest
+  package.json          # vite, react, react-dom, react-router-dom, typescript, shiki, @shikijs/engine-javascript, vitest
   index.html
   vite.config.ts
   src/
@@ -107,14 +109,18 @@ site/
       NotFoundPage.tsx
     diagrams/           # 共享图元组件库
       Layer.tsx         # 分层色块容器
-      NodeCard.tsx      # 节点卡片（标题+一句 why+状态: 可点/待补）
+      NodeCard.tsx      # 节点卡片（标题+状态: 可点/待补；why 由浮层呈现）
       Edge.tsx          # 有向连线（直线/折线 + 箭头）
-      FlowDiagram.tsx   # 流程图布局容器
-      StateMachineDiagram.tsx
-      PipelineDiagram.tsx
+      LinearDiagram.tsx # 线性布局容器：竖/横排步骤 + 箭头，渲染 kind=flow 与 kind=pipeline；
+                        # pipeline 分支约定：stage 带 branches 时渲染为一分为 N 的纵向 fork 行
+                        #（branches 内元素纵向堆叠），旁路 side 渲染为虚线边框节点挂在指定 stage 侧翼
+      LayeredDiagram.tsx # 分层布局容器：Stack of Layer，渲染 kind=layered
+      StateMachineDiagram.tsx # 状态机容器：按数据自带 x/y 绝对定位，渲染 kind=stateMachine
+      Diagram.tsx       # 统一入口：按 spec.kind switch 到上述三个容器
       CodeChip.tsx      # 文件:行号 芯片
       CodeBlock.tsx     # 代码摘录（shiki 高亮 + 展开上下文）
       TradeoffCard.tsx  # 权衡卡片
+      Tooltip.tsx       # HTML 绝对定位浮层（hover/focus 触发）
       OverviewMap.tsx   # 首页总架构图（手工布局）
     content/            # 内容即数据（TS 模块，类型见 §4.2）
       types.ts
@@ -157,22 +163,37 @@ interface HowSection {
     file: string;                // 'src/query.ts'
     lines: [number, number];     // [1234, 1256]
     snippet: string;             // 摘录文本（人工摘录，含省略标记）
-    context?: string;            // 展开后的更多上下文
+    context?: string;            // 完整扩展片段（必须包含 snippet 全文；展开时整体替换 snippet 显示）
   };
 }
 
-// 判别联合示例
+// 判别联合 + 布局策略：
+// - flow / pipeline / layered：容器线性自动布局，数据不带坐标
+// - stateMachine：节点数据携带显式 x/y（手工定位），容器只负责摆放与画转换边
 type DiagramSpec =
-  | { kind: 'stateMachine'; states: StateNode[]; transitions: Transition[] }
-  | { kind: 'flow'; steps: FlowStep[] }
-  | { kind: 'pipeline'; stages: PipelineStage[] }
-  | { kind: 'layered'; layers: DiagramLayer[] };
-// 每种元素可带 anchor: string —— 对应 HowSection.id，实现图→文联动
+  | { kind: 'flow';        steps: FlowStep[] }        // FlowStep: { id?, title, note?, anchor? }
+  | { kind: 'pipeline';    stages: PipelineStage[] }  // PipelineStage: { id?, title, note?, anchor?,
+                                                      //   branches?: { title, note?, anchor? }[],  // 一分为 N 纵向 fork 行
+                                                      //   side?: { title, note?, anchor? } }        // 旁路：虚线节点挂侧翼
+  | { kind: 'layered';     layers: DiagramLayer[] }   // DiagramLayer: { title, nodes: LayerNode[] }；LayerNode: { title, note?, anchor? }
+  | { kind: 'stateMachine'; states: StateNode[]; transitions: Transition[] };
+// StateNode: { id, title, x, y, badge?, anchor? }   Transition: { from, to, label? }
+// badge 语义：徽标行元素也是独立 StateNode，badge 标记触发小尺寸徽标样式；
+// agent-loop 图的 7 个 continue 点就是 7 个徽标 StateNode，各自带 anchor 可跳到 How 对应小节。
+// 所有元素类型的 anchor?: string 为正式可选字段 —— 取值对应 HowSection.id，实现图→文联动；
+// 内容校验测试保证每个非空 anchor 都能在 how[].id 中找到。
 ```
 
 ### 4.3 代码高亮
 
-用 **shiki**（构建/运行时均可，选运行时懒加载单个 highlighter 实例，只注册 `typescript`/`tsx` 与 `bash`）。主题随深浅色切换（`github-light` / `github-dark`）。代码文本存在内容数据里，不做按需读源文件（浏览器读不到本地文件，也不做构建期注入 —— MVP 保持简单，摘录由人维护，与文章一致）。
+用 **shiki 的细粒度 API**，避免数 MB bundle 与 wasm 资产坑：
+
+- `shiki/core`（`createHighlighterCore`）+ **JS 正则引擎** `@shikijs/engine-javascript`（免 Oniguruma wasm，规避 wasm 资产与相对 base 的路径坑）
+- 显式按需导入：语言只注册 `typescript`（tsx 复用）与 `bash`；主题只注册 `github-light`、`github-dark`
+- 运行时懒加载单个 highlighter 实例（首次渲染代码块时创建并缓存）
+- 深浅色用 shiki 双主题输出（`themes: { light, dark }`，一次渲染两套 CSS 变量），随 `prefers-color-scheme` 零成本切换，主题变化不重算高亮
+- 高亮失败 → try/catch 降级为纯文本 `<pre>`
+- 代码文本存在内容数据里，不做按需读源文件（浏览器读不到本地文件，也不做构建期注入 —— MVP 保持简单，摘录由人维护，与文章一致）
 
 ### 4.4 文章链接
 
@@ -189,23 +210,24 @@ type DiagramSpec =
 
 ## 5. 依赖
 
-`react`、`react-dom`、`react-router-dom`、`shiki`；dev：`vite`、`@vitejs/plugin-react`、`typescript`、`vitest`、`@types/*`。不引状态管理库（内容静态，路由即状态）、不引图布局库（图手工/半手工布局）、不引 CSS 框架。
+`react`、`react-dom`、`react-router-dom`、`shiki`（`shiki/core` 细粒度 API）、`@shikijs/engine-javascript`；dev：`vite`、`@vitejs/plugin-react`、`typescript`、`vitest`、`@types/*`。不引状态管理库（内容静态，路由即状态）、不引图布局库（图手工/半手工布局）、不引 CSS 框架、不引 React 测试库（见 §6）。
 
 ## 6. 测试策略
 
-- **内容数据校验**（vitest，`content.test.ts`）：
-  - 每个 Subsystem 必填字段完整；`articleRef.file` 在 `articles/` 真实存在（构建期可访问文件系统，测试里用 `fs` 校验）
+- **内容数据校验**（vitest，`content.test.ts`，纯数据测试、无 jsdom）：
+  - 每个 Subsystem 必填字段完整；`articleRef.file` 在 `articles/` 真实存在（测试里用 `fs` 校验）
   - 所有 DiagramSpec 元素的 `anchor` 都能在 `how[].id` 中找到（图→文联动不断链）
   - `code.lines` 区间合法（start ≤ end）
-- **冒烟渲染测试**（vitest + React 测试库可选）：首页渲染出 5 个可点击节点；子系统页四段齐全。若引入测试库成本偏高，降级为手动验证清单。
-- **手动验证清单**：`npm run build` 通过；dev 下走查 5 个子系统页图→文跳转、代码展开、深浅色。
+  - `code.context` 若存在必须 `includes(snippet)`（防摘录与扩展片段漂移）
+- **不做冒烟渲染测试**（MVP 砍掉：引入 jsdom + testing-library 成本高，5 张图的正确性靠手动走查保证）
+- **手动验证清单**：`npm run build` 通过；dev 下走查 5 个子系统页图→文跳转、代码展开、深浅色、窄屏（<720px）与中间档（720–1024px）横向滚动、键盘 Tab 可达总图节点。
 
 ## 7. 错误与边界处理
 
-- 未知 `:id` → 404 页
+- 未知 `:id` → 404 页（HashRouter 下未知 hash 路由同理）
 - 内容数据缺字段 → 数据校验测试失败（开发期暴露，不做运行时兜底 UI）
 - shiki 高亮失败 → 降级为纯文本 `<pre>`（try/catch 包裹）
-- 窄屏（<720px）：总图降级为纵向卡片列表；子系统页粘性大纲折叠为顶部锚点条
+- 宽度适配：视口 <720px 总图降级为纵向 HTML 卡片列表，子系统页粘性大纲折叠为顶部锚点条；720–1024px 中间档总图容器 `min-width` + `overflow-x: auto` 横向滚动，不允许 viewBox 整体缩放到文字不可读
 
 ## 8. 后续迭代（非 MVP）
 
