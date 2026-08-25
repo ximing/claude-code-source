@@ -69,7 +69,7 @@
     "@vitejs/plugin-react": "^4.3.1",
     "typescript": "^5.5.4",
     "vite": "^5.4.0",
-    "vitest": "^2.0.5"
+    "vitest": "^2.1.0"
   }
 }
 ```
@@ -365,7 +365,7 @@ git add site/src/content site/src/test && git commit -m "feat(site): 内容数�
 
 **Interfaces:**
 - Produces:
-  - `NodeCard({ title, note?, status: 'active'|'pending', onClick? })` — 卡片；`status='active'` 渲染为 `<button className="node-card">`，`pending` 渲染为 `<div className="node-card pending" role="img" aria-label={note}>`（不可聚焦）
+  - `NodeCard({ title, note?, status: 'active'|'pending', onClick? })` — 卡片；`status='active'` 渲染为 `<button className="node-card">`（有 `note` 时在标题下渲染一行小字），`pending` 渲染为 `<div className="node-card pending" role="img" aria-label={note}>`（不可聚焦）
   - `Edge({ x1, y1, x2, y2, dashed?, label? })` — SVG 直线+箭头（marker-end）
   - `Tooltip({ text, children })` — 包裹元素，hover/focus 显示 HTML 绝对定位浮层（纯 CSS `:hover`/`:focus-within` 实现，无 JS 状态）
   - `CodeChip({ file, lines })` — 渲染 `` `file:123-156` `` 等宽芯片
@@ -550,7 +550,7 @@ git add site/src && git commit -m "feat(site): CodeBlock 与 shiki 懒加载双�
 - Modify: `site/src/pages/HomePage.tsx`
 
 **Interfaces:**
-- Consumes: `NodeCard`、`Tooltip`、react-router `Link`
+- Consumes: react-router `Link`（OverviewMap 自绘 SVG rect+text 节点、自写 React-state 浮层，不消费 NodeCard/Tooltip；Tooltip 的消费者是 Task 4 的 LinearDiagram）
 - Produces: HomePage 完整实现（后续任务不动它）
 
 - [ ] **Step 1: principles.ts 三条核心思想**
@@ -751,7 +751,7 @@ git add site/src/content && git commit -m "feat(site): bootstrap 子系统内容
 | `stage-withhold` | withhold：可恢复错误先不 yield | `src/query.ts` [799, 825] | SDK 调用方见 error 即终止会话，提前 yield 会让恢复循环白跑；withheld 仍 push 进 assistantMessages 供恢复检查 |
 | `stage-dispatch` | 流式工具执行与 needsFollowUp | `src/query.ts` [841, 844] | streamingToolExecution 门控下 tool_use 一到就执行；`stop_reason === 'tool_use'` 不可靠，needsFollowUp 才是唯一路由信号 |
 | `continue-points` | 7 个 continue 点与 transition 防死循环 | `src/query.ts` [1720, 1727] | next_turn 清零恢复配额 vs stop_hook_blocking 只清前者（烧 API 的 bug 教训）；transition 字段记录"上一轮试过什么"防重复排空 |
-| `stage-wrapup` | 收尾分岔：continue 还是 return | `src/query.ts` [1262, 1280] | 优先级：abort → await 上一轮 toolUseSummary（Haiku 摘要跨轮流水线省约 1 秒）→ 恢复/停止判定；API 错误跳过 stop hooks 直接 return completed（防"错误→hook 阻塞→重试"循环）；preventContinuation 直接终结回合 |
+| `stage-wrapup` | 收尾分岔：continue 还是 return | `src/query.ts` [1250, 1280] | 优先级：abort → await 上一轮 toolUseSummary（Haiku 摘要跨轮流水线省约 1 秒）→ 恢复/停止判定；API 错误跳过 stop hooks 直接 return completed（防"错误→hook 阻塞→重试"循环）；preventContinuation 直接终结回合 |
 | `stop-hooks` | stop hooks：hook 让模型继续干活 | `src/query/stopHooks.ts` [257, 263] | blockingError 包成 isMeta user 消息回灌触发第 5 号 continue；API 错误跳过 stop hooks 防"错误→阻塞→重试"循环 |
 
 `why.problem`：Agent 的"思考-行动-观察"要同时容纳压缩、恢复、hooks、预算这些横切关注，若写成聊天循环加 if，恢复路径会散落成不可测试的意大利面。`why.tradeoffs`：① 选"显式状态机 + State 整体替换"放弃"分散赋值"——不变量写在代码里，代价是每个 continue 点列全 10 个字段的冗长；② 选"withhold 可恢复错误"放弃"错误即时透传"——恢复循环不被 SDK 调用方打断，代价是消息流语义变复杂；③ 选"生成器 yield 消息流"放弃"回调/事件"——消费者 for await 即可、背压天然，代价是调试栈不直观。

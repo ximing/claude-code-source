@@ -174,7 +174,7 @@ interface HowSection {
 type DiagramSpec =
   | { kind: 'flow';        steps: FlowStep[] }        // FlowStep: { id?, title, note?, anchor? }
   | { kind: 'pipeline';    stages: PipelineStage[] }  // PipelineStage: { id?, title, note?, anchor?,
-                                                      //   branches?: { title, note?, anchor? }[],  // 一分为 N 纵向 fork 行
+                                                      //   branches?: { title, note?, anchor? }[],  // 一分为 N 横向 fork 行（行内 N 列）
                                                       //   side?: { title, note?, anchor? } }        // 旁路：虚线节点挂侧翼
   | { kind: 'layered';     layers: DiagramLayer[] }   // DiagramLayer: { title, nodes: LayerNode[] }；LayerNode: { title, note?, anchor? }
   | { kind: 'stateMachine'; states: StateNode[]; transitions: Transition[] };
