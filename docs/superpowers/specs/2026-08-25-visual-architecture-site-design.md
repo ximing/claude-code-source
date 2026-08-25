@@ -112,8 +112,9 @@ site/
       NodeCard.tsx      # 节点卡片（标题+状态: 可点/待补；why 由浮层呈现）
       Edge.tsx          # 有向连线（直线/折线 + 箭头）
       LinearDiagram.tsx # 线性布局容器：竖/横排步骤 + 箭头，渲染 kind=flow 与 kind=pipeline；
-                        # pipeline 分支约定：stage 带 branches 时渲染为一分为 N 的纵向 fork 行
-                        #（branches 内元素纵向堆叠），旁路 side 渲染为虚线边框节点挂在指定 stage 侧翼
+                        # pipeline 分支约定：stage 带 branches 时渲染为一分为 N 的横向 fork 行
+                        #（stage 下方一行 N 列分支卡，stage 到每列一条连线），旁路 side 渲染为
+                        # 虚线边框节点挂在指定 stage 侧翼
       LayeredDiagram.tsx # 分层布局容器：Stack of Layer，渲染 kind=layered
       StateMachineDiagram.tsx # 状态机容器：按数据自带 x/y 绝对定位，渲染 kind=stateMachine
       Diagram.tsx       # 统一入口：按 spec.kind switch 到上述三个容器
