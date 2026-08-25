@@ -594,3 +594,157 @@ a.overview-list-card:hover {
   font-size: 0.75rem;
   color: var(--fg-dim);
 }
+
+/* --- SubsystemPage --- */
+
+.subsystem-page {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 2.5rem;
+  align-items: start;
+}
+
+.outline {
+  position: sticky;
+  top: 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.outline-item {
+  appearance: none;
+  background: none;
+  border: none;
+  border-left: 2px solid var(--border);
+  padding: 4px 12px;
+  text-align: left;
+  font: inherit;
+  font-size: 0.8125rem;
+  color: var(--fg-dim);
+  cursor: pointer;
+}
+
+.outline-item:hover {
+  color: var(--fg);
+}
+
+.outline-item.active {
+  color: var(--accent);
+  border-left-color: var(--accent);
+  font-weight: 600;
+}
+
+.subsystem-content {
+  min-width: 0;
+}
+
+.subsystem-content section {
+  scroll-margin-top: 1.5rem;
+}
+
+.subsystem-summary {
+  color: var(--fg-dim);
+}
+
+.tradeoff-list {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+/* 窄屏：大纲折叠为顶部横向锚点条 */
+@media (max-width: 719px) {
+  .subsystem-page {
+    display: block;
+  }
+
+  .outline {
+    top: 0;
+    z-index: 10;
+    flex-direction: row;
+    overflow-x: auto;
+    background: var(--bg);
+    padding: 0.4rem 0;
+    margin: 0 0 1rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .outline-item {
+    flex-shrink: 0;
+    border-left: none;
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+  }
+
+  .outline-item.active {
+    border-bottom-color: var(--accent);
+  }
+
+  .subsystem-content section {
+    scroll-margin-top: 3rem;
+  }
+}
+
+/* --- AboutPage --- */
+
+.reading-paths {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1rem;
+}
+
+.reading-path {
+  padding: 0.75rem 1rem;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.reading-path h3 {
+  margin: 0 0 0.25rem;
+  font-size: 0.9375rem;
+}
+
+.reading-path-desc {
+  margin: 0 0 0.5rem;
+  font-size: 0.8125rem;
+  color: var(--fg-dim);
+}
+
+.reading-path ol {
+  margin: 0;
+  padding-left: 0;
+  list-style: none;
+  font-size: 0.8125rem;
+}
+
+.reading-path li {
+  padding: 2px 0;
+}
+
+.article-num {
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.article-index {
+  padding-left: 0;
+  list-style: none;
+  font-size: 0.875rem;
+}
+
+.article-index li {
+  padding: 3px 0;
+}
+
+.article-file {
+  font-size: 0.75rem;
+  color: var(--fg-dim);
+}
+
+.dir-overview {
+  padding-left: 1.25rem;
+  font-size: 0.875rem;
+}
