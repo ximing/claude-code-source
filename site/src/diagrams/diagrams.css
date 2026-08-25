@@ -131,3 +131,196 @@
   color: var(--fg-dim);
   font-size: 0.75rem;
 }
+
+/* --- LinearDiagram（flow） --- */
+
+.flow {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.flow li {
+  position: relative;
+  padding-bottom: 1.75rem;
+}
+
+.flow li:last-child {
+  padding-bottom: 0;
+}
+
+/* 步骤间向下箭头：竖线 + 三角箭头头 */
+
+.flow li:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 0.45rem;
+  width: 1.5px;
+  height: 1.1rem;
+  margin-left: -0.75px;
+  background: var(--fg-dim);
+}
+
+.flow li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-top: 7px solid var(--fg-dim);
+}
+
+/* --- LinearDiagram（pipeline） --- */
+
+.pipeline {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.stage {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.stage-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+/* side 旁路节点：虚线边框 + "旁路" 小字 */
+
+.side {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+.side .node-card {
+  border-style: dashed;
+  background: transparent;
+}
+
+.side-label {
+  font-size: 0.75rem;
+  color: var(--fg-dim);
+  white-space: nowrap;
+}
+
+/* branches：一分为 N 的横向 fork 行 */
+
+.fork {
+  position: relative;
+  display: flex;
+  gap: 1rem;
+  padding-top: 1rem;
+}
+
+.fork::before {
+  content: '';
+  position: absolute;
+  top: 0.5rem;
+  left: 1rem;
+  right: 1rem;
+  height: 1.5px;
+  background: var(--border);
+}
+
+.fork-item {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.fork-item::before {
+  content: '';
+  position: absolute;
+  top: -0.5rem;
+  left: 50%;
+  width: 1.5px;
+  height: 0.5rem;
+  margin-left: -0.75px;
+  background: var(--border);
+}
+
+.fork-item .node-card {
+  width: 100%;
+}
+
+/* --- LayeredDiagram / Layer --- */
+
+.layered {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.layer {
+  padding: 0.75rem 1rem 1rem;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--tone, var(--accent));
+  border-radius: 8px;
+}
+
+.layer.tone-1 { --tone: var(--layer-1); }
+.layer.tone-2 { --tone: var(--layer-2); }
+.layer.tone-3 { --tone: var(--layer-3); }
+.layer.tone-4 { --tone: var(--layer-4); }
+.layer.tone-5 { --tone: var(--layer-5); }
+.layer.tone-6 { --tone: var(--layer-6); }
+.layer.tone-7 { --tone: var(--layer-7); }
+
+.layer-title {
+  margin: 0 0 0.5rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--tone, var(--accent));
+}
+
+.layer-nodes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.layer-nodes > * {
+  flex: 1 1 0;
+  min-width: 120px;
+}
+
+/* --- StateMachineDiagram --- */
+
+.sm-diagram {
+  position: relative;
+}
+
+.sm-edges {
+  position: absolute;
+  inset: 0;
+  color: var(--fg-dim);
+  pointer-events: none;
+}
+
+.sm-edges line {
+  stroke: var(--fg-dim);
+  stroke-width: 1.5;
+}
+
+.sm-node {
+  position: absolute;
+}
+
+.sm-node.badge .node-card {
+  padding: 0.25rem 0.5rem;
+  font-size: 0.75rem;
+}
