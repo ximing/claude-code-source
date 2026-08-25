@@ -3,9 +3,325 @@ import type { Subsystem } from '../types'
 const subsystem: Subsystem = {
   id: 'compaction',
   title: 'compaction 上下文压缩',
+  tagline: '上下文要满了，怎么办？五种机制按时机层层拦截',
   summary:
     '五层压缩策略：阈值触发 → 摘要压缩 → 微压缩 → 卸载，外加一组门控互斥的实验策略',
   articleRef: { index: 9, file: '09-context-compaction.md' },
+  hero: {
+    kind: 'heroFlow',
+    gauge: {
+      max: 200000,
+      unit: 'token',
+      reserve: 20000,
+      inset: { from: 150000, to: 200000 },
+      caption: '200K 硬顶，压缩不可避免',
+      hover:
+        '200K 窗口注定被长任务填满（[1m] 模型 1M）。每次压缩都在省 token 与缓存失效之间取舍——压缩时机要与缓存生命周期对齐。（context.ts:9）',
+      zones: [
+        {
+          from: 162000,
+          to: 171000,
+          label: '实验 90–95%',
+          tone: 'experiment',
+          hover:
+            'contextCollapse 提交线 90%、阻塞线 95%（按有效窗口 180K 计），autoCompact 触发线约 93% 卡在中间——两者互斥，collapse 开启时抑制 autoCompact，防止抢跑炸掉它正要保存的细粒度上下文。（autoCompact.ts:201-223）',
+        },
+      ],
+      marks: [
+        {
+          at: 180000,
+          label: 'API 180K',
+          hover:
+            '服务端 context management（ant-only，绝对刻度）：input 达 180K 按 clear_tool_uses_20250919 清到 40K；thinking 空闲 >1h 只留最近 1 turn。零客户端成本。（apiMicrocompact.ts:16-32, 82-87）',
+        },
+        {
+          at: -20000,
+          label: '警告 −20K',
+          hover:
+            '有效窗口−20,000 时 UI 亮黄色警告。与触发线间约 7K 缓冲带，用户还有几个回合主动 /compact。有效窗口=窗口−摘要预留（封顶 20K，按线上 p99.99 摘要输出 17,387 反推）。（autoCompact.ts:29, 62-65）',
+        },
+        {
+          at: -13000,
+          label: '自动 −13K',
+          hover:
+            '触发线=有效窗口−13,000。越线先试 sessionMemoryCompact，失败回退摘要压缩；连续 3 次失败熔断——2026-03-10 当天 1,279 个会话连失败 50+ 次，全局日浪费约 25 万次 API 调用。（autoCompact.ts:70, 260-265）',
+        },
+        {
+          at: -3000,
+          label: '阻塞 −3K',
+          hover:
+            'autoCompact 关闭时的最后余量：剩 3K 即阻塞，只能手动 /compact。（autoCompact.ts:62-65）',
+        },
+      ],
+    },
+    lanes: [
+      { id: 'write', title: '写入时刻' },
+      { id: 'pre', title: '请求前' },
+      { id: 'judge', title: '阈值判定' },
+      { id: 'exec', title: '压缩执行' },
+      { id: 'manual', title: '手动·兜底', muted: true },
+    ],
+    nodes: [
+      {
+        id: 'offload',
+        kind: 'mechanism',
+        lane: 'write',
+        label: '结果落盘',
+        badge: '2KB预览',
+        loss: 1,
+        bars: {
+          before: [{ kind: 'keep', size: 10, label: '整条结果' }],
+          after: [
+            { kind: 'stub', size: 2, label: '2KB' },
+            { kind: 'drop', size: 8 },
+          ],
+        },
+        hover: {
+          what: '单条结果超阈值，或消息内聚合预算超限时整条落盘，只留 2KB 预览+路径。',
+          why: '写入那一刻就拦截，粒度最细、损失最早可知。',
+          tradeoff: '省 token ⇄ 模型要用时得重新 Read 回读',
+          numbers: [
+            'maxResultSizeChars:Infinity 的 Read 不持久化——写盘再读回等于循环',
+            '空结果替换为 (completed with no output)（inc-4586：尾部空结果会让模型匹配停止符）',
+            '聚合预算门控：tengu_hawthorn_steeple',
+          ],
+          source: 'toolResultStorage.ts:272-334, 769-909',
+        },
+      },
+      {
+        id: 'idle-gate',
+        kind: 'decision',
+        lane: 'pre',
+        label: '闲置>60min?',
+        hover: {
+          what: '距上条 assistant 消息超 60 分钟（tengu_slate_heron）？',
+          why: '提示缓存 TTL 1 小时。超 60min 缓存已冷、前缀反正全量重写，此时清理零额外缓存代价——清得越多重写越少。',
+        },
+        anchor: 'micro',
+      },
+      {
+        id: 'mc-time',
+        kind: 'mechanism',
+        lane: 'pre',
+        label: '微压缩',
+        badge: '留5条',
+        loss: 1,
+        bars: {
+          before: [{ kind: 'keep', size: 8 }],
+          after: [
+            { kind: 'keep', size: 5, label: '留5' },
+            { kind: 'drop', size: 3 },
+          ],
+        },
+        hover: {
+          what: '白名单 8 工具的旧结果替换为占位标记，保留最近 5 条。',
+          numbers: [
+            '白名单：FileRead/Shell/Grep/Glob/WebSearch/WebFetch/FileEdit/FileWrite',
+            '占位标记：[Old tool result content cleared]',
+            '下限钳制 1 条：slice(-0) 会保留全部，清空会让模型失去工作上下文',
+          ],
+          source: 'microCompact.ts:253, 446-529',
+        },
+      },
+      {
+        id: 'mc-cached',
+        kind: 'mechanism',
+        lane: 'pre',
+        label: '缓存微压缩',
+        badge: 'ant-only',
+        loss: 1,
+        hover: {
+          what: '不改本地消息：注册工具结果、按计数阈值选出待删工具，生成 cache_edits 交 API 层做缓存编辑删除。',
+          why: '只对主线程启用——防止 forked agent 把自己的工具结果注册进全局状态。',
+          source: 'microCompact.ts:305-399',
+        },
+      },
+      {
+        id: 'api-clear',
+        kind: 'mechanism',
+        lane: 'pre',
+        label: '服务端清理',
+        badge: '180K→40K',
+        loss: 1,
+        bars: {
+          before: [{ kind: 'keep', size: 9, label: '180K' }],
+          after: [
+            { kind: 'keep', size: 2, label: '40K' },
+            { kind: 'drop', size: 7 },
+          ],
+        },
+        hover: {
+          what: '服务端原生 context management：180K input 触发，清工具调用/结果到 40K。',
+          tradeoff: '零客户端成本 ⇄ ant-only，外部用户不生效',
+          numbers: ['thinking 空闲 >1h 只留最近 1 turn'],
+          source: 'apiMicrocompact.ts:16-32, 82-87',
+        },
+      },
+      {
+        id: 'threshold',
+        kind: 'decision',
+        lane: 'judge',
+        label: '≥窗口−13K?',
+        hover: {
+          what: '有效窗口=模型窗口−摘要预留（封顶 20K）。越线先查递归守卫。',
+          numbers: [
+            '守卫：querySource 为 session_memory/compact/marble_origami 直接 false',
+            '压缩本身是 fork agent，内部再触发会死锁',
+            '熔断：连续 3 次压缩失败放弃本回合（当天 1,279 会话连失败 50+ 次的教训）',
+          ],
+          source: 'autoCompact.ts:160-183, 260-265',
+        },
+        anchor: 'threshold',
+      },
+      {
+        id: 'sm-gate',
+        kind: 'decision',
+        lane: 'exec',
+        label: '记忆可用?',
+        hover: {
+          what: '双标志门控的实验路径，autoCompact 触发时优先尝试。',
+          why: '会话记忆本就在持续抽取要点，直接当摘要，省掉一次摘要 API 调用。',
+          numbers: ['门控标志：tengu_session_memory + tengu_sm_compact'],
+        },
+      },
+      {
+        id: 'sm-compact',
+        kind: 'mechanism',
+        lane: 'exec',
+        label: '记忆压缩',
+        badge: '10K–40K',
+        loss: 2,
+        bars: {
+          before: [{ kind: 'keep', size: 10 }],
+          after: [
+            { kind: 'summary', size: 3, label: '记忆' },
+            { kind: 'keep', size: 4, label: '近期' },
+          ],
+        },
+        hover: {
+          what: '已有 session memory 当摘要 + 保留近期原文；保留后仍超阈值返回 null，回退传统摘要。',
+          tradeoff: '省一次摘要 API 调用 ⇄ 摘要质量依赖记忆抽取质量',
+          numbers: ['保留窗口：≥10K token、≥5 条含文本消息、上限 40K'],
+          source: 'sessionMemoryCompact.ts:57-61, 324-397',
+        },
+      },
+      {
+        id: 'compact',
+        kind: 'mechanism',
+        lane: 'exec',
+        label: '摘要压缩',
+        badge: '9节摘要',
+        loss: 3,
+        bars: {
+          before: [{ kind: 'keep', size: 10 }],
+          after: [
+            { kind: 'summary', size: 4, label: '摘要' },
+            { kind: 'keep', size: 2, label: '边界' },
+            { kind: 'stub', size: 2, label: '附件' },
+          ],
+        },
+        hover: {
+          what: '调模型生成 9 节固定结构摘要，重建消息：边界→摘要→保留→附件。',
+          tradeoff: '信息损失最大 ⇄ 但它是兜底，什么都能压',
+          why: '摘要请求走 fork 共享主线程缓存；禁止设 maxOutputTokens。',
+          numbers: [
+            '剥 <analysis> 草稿',
+            '附件预算：≤5 文件/总 50K/单文件 5K/技能 25K',
+            '图片文档块换 [image] 标记',
+            'cache-key 逐字对齐，false 路径命中率仅 2%',
+            'maxOutputTokens 会钳制 thinking budget 导致缓存失配',
+          ],
+          source: 'compact.ts:387, 1136, 1188-1200',
+        },
+        anchor: 'compact-main',
+      },
+      {
+        id: 'ptl-retry',
+        kind: 'decision',
+        lane: 'exec',
+        label: 'PTL 重试',
+        badge: '×3',
+        hover: {
+          what: '待摘要内容自身超窗时，按 API-round 分组从头丢最旧消息组，最多 3 次。',
+          why: 'CC-1180：宁可有损丢最老上下文，也不让用户卡死。',
+          numbers: ['truncateHeadForPTLRetry：解析出缺口按缺口丢，否则丢 20%'],
+          source: 'compact.ts:227-291, 450-491',
+        },
+      },
+      {
+        id: 'continue',
+        kind: 'terminal',
+        lane: 'judge',
+        label: '继续循环',
+        hover: {
+          what: '低于阈值或压缩完成，本回合用（压缩后的）消息继续。',
+        },
+      },
+      {
+        id: 'manual',
+        kind: 'mechanism',
+        lane: 'manual',
+        label: '手动/compact',
+        badge: '双向',
+        loss: 2,
+        bars: {
+          before: [
+            { kind: 'keep', size: 5, label: '前缀' },
+            { kind: 'keep', size: 5 },
+          ],
+          after: [
+            { kind: 'keep', size: 5, label: '前缀' },
+            { kind: 'summary', size: 4, label: '摘要' },
+          ],
+        },
+        hover: {
+          what: '用户在阻塞线前手动触发，走同一 compactConversation。',
+          tradeoff:
+            '方向换缓存：from 摘要选中点后、保留前缀缓存；up_to 反向，前缀缓存失效且须先剥旧压缩边界',
+          numbers: ['partialCompact 以选中消息为轴做方向性压缩'],
+          source: 'compact.ts:765-800；prompt.ts:206-267',
+        },
+      },
+      {
+        id: 'experimental',
+        kind: 'mechanism',
+        lane: 'manual',
+        label: '实验层',
+        badge: '互斥',
+        loss: 0,
+        hover: {
+          what: 'reactiveCompact：放弃阈值判定，等 API prompt-too-long 兜底。',
+          why: '互斥而非叠加：触发线 ~93% 卡在 collapse 90%/95% 之间，会抢跑炸掉细粒度上下文。',
+          numbers: [
+            'snipCompact：消息级裁剪，需 snipTokensFreed 补偿估算',
+            '存活 assistant 的 usage 仍反映裁剪前上下文',
+            'contextCollapse：90%/95% 双线，抑制 autoCompact',
+            '外部构建被死码消除，契约留在注释',
+          ],
+          source: 'autoCompact.ts:189-225',
+        },
+        anchor: 'experimental',
+      },
+    ],
+    edges: [
+      { from: 'offload', to: 'idle-gate', label: '每次请求', tone: 'main' },
+      { from: 'idle-gate', to: 'mc-time', label: '是·缓存冷', tone: 'main', hover: '专挑缓存已失效的时刻动手，清理零缓存代价' },
+      { from: 'idle-gate', to: 'mc-cached', label: '否·缓存热', tone: 'main', hover: '缓存还热，改用不动前缀的 cache_edits 删除' },
+      { from: 'mc-cached', to: 'api-clear', label: 'ant-only', tone: 'main', hover: '客户端注册、服务端执行，两条互补' },
+      { from: 'mc-time', to: 'threshold', label: '到判定', tone: 'main' },
+      { from: 'api-clear', to: 'threshold', label: '到判定', tone: 'main', hover: '微压缩省得动就不进摘要' },
+      { from: 'threshold', to: 'sm-gate', label: '超阈值', tone: 'main' },
+      { from: 'threshold', to: 'continue', label: '继续', tone: 'main' },
+      { from: 'sm-gate', to: 'sm-compact', label: '可用', tone: 'main', hover: '省一次摘要调用 ⇄ 依赖记忆质量' },
+      { from: 'sm-gate', to: 'compact', label: '回退', tone: 'fallback', hover: '记忆不可用或保留后仍超阈值（返回 null）→ 传统摘要' },
+      { from: 'sm-compact', to: 'compact', label: '仍超', tone: 'fallback' },
+      { from: 'compact', to: 'ptl-retry', label: '生成摘要', tone: 'main', hover: 'fork 共享主线程缓存：cache-key 参数逐字对齐' },
+      { from: 'ptl-retry', to: 'compact', label: '丢20%重试', tone: 'fallback', hover: '从头丢最旧消息组最多 3 次；3 次连败触发熔断' },
+      { from: 'compact', to: 'continue', label: '重建消息', tone: 'main' },
+      { from: 'experimental', to: 'threshold', label: '抑制', tone: 'muted', hover: 'collapse/reactive 开启时 shouldAutoCompact 直接 false——抢跑会毁掉细粒度上下文' },
+      { from: 'manual', to: 'compact', label: '同一函数', tone: 'muted' },
+    ],
+  },
   why: {
     problem:
       '上下文窗口是硬约束——200K token 注定会被长任务填满，而压缩必有损。不同的损失容忍度需要不同粒度：全文摘要信息损失最大但一步到位，微压缩只清工具结果、卸载把大结果换到磁盘、实验性折叠做投影，各有适用位置。同时还要防"压缩触发压缩"的递归：压缩本身是 fork 出来的 agent，若它内部再触发压缩就会死锁。',

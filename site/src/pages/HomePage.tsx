@@ -13,10 +13,10 @@ export default function HomePage() {
 
       <section className="principles" aria-label="三条核心思想">
         {principles.map((p) => (
-          <div key={p.title} className="principle-card">
-            <h2 className="principle-title">{p.title}</h2>
+          <details key={p.title} className="principle-card">
+            <summary className="principle-title">{p.title}</summary>
             <p className="principle-detail">{p.detail}</p>
-          </div>
+          </details>
         ))}
       </section>
 

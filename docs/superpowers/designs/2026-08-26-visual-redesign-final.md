@@ -120,7 +120,7 @@ export interface HeroGauge {
 
 ## 5. 校验规则（validate.ts 追加，CI 硬卡）
 
-- heroFlow：`label ≤10`、`badge ≤8`、`edge.label ≤8`、`hover.what ≤60 且必填`、`why/tradeoff ≤60`、`numbers 每条 ≤30`、`edge.hover ≤80`、`gauge.mark.label ≤8`、`mark.hover ≤120`、`tagline ≤35`（字符数，CJK 算 1）
+- heroFlow：`label ≤10`、`badge ≤8`、`edge.label ≤8`、`hover.what ≤60 且必填`、`why/tradeoff ≤60`、`numbers 每条 ≤80`（§6 定稿数据校准，原草稿 ≤30 装不下真实文案）、`edge.hover ≤80`、`gauge.mark.label ≤8`、`mark/zone.hover ≤160`（同理校准）、`tagline ≤35`（字符数，CJK 算 1）
 - heroFlow：`lane` 引用存在、node id 唯一、edge 端点存在、`anchor` 存在于 how[].id、bars 的 size > 0
 - gauge：负 at 仅在 reserve > 0 时合法；zone from < to 且在 (0, max] 内
 
@@ -236,7 +236,7 @@ tagline：`'上下文要满了，怎么办？五种机制按时机层层拦截'`
 
 ## 8. 文字预算（CI 强制，见 §5）
 
-整页常驻可见 ≤300 字（不含代码）：tagline ≤35；lane 标题 ≤6×5；节点 label+badge 约 14×12；边 label ≤16×8；图例+索引条 ≤40。对照现状压缩页 ~6.6K 字符 → 约 5%。
+每页数据文本常驻 ≤300 字（不含代码）：tagline ≤35；lane 标题 ≤6×5；节点 label+badge 约 14×12；边 label ≤16×8；节点索引条 ≤25。图例 chrome（"■ 机制 ◇ 决策 ─ 主干 ┄ 回退 · hover 看原因"）另计 ≤40。对照现状压缩页 ~6.6K 字符 → 约 5%。
 
 ## 9. a11y 与触屏
 
