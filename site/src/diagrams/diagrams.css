@@ -1,0 +1,133 @@
+/* 图元基础组件样式：工程感、克制，复用 theme.css 的 CSS 变量 */
+
+/* --- NodeCard --- */
+
+.node-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 0.5rem 0.75rem;
+  background: var(--card);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font: inherit;
+  font-size: 0.875rem;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+
+.node-card:hover,
+.node-card:focus-visible {
+  border-color: var(--accent);
+}
+
+.node-card:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.node-card-title {
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.node-card-note {
+  font-size: 0.75rem;
+  color: var(--fg-dim);
+  line-height: 1.4;
+}
+
+.node-card.pending {
+  cursor: default;
+  color: var(--fg-dim);
+  border-style: dashed;
+  background: transparent;
+}
+
+/* --- Edge (SVG) --- */
+
+.edge-line {
+  stroke: var(--fg-dim);
+  stroke-width: 1.5;
+}
+
+.edge-label {
+  fill: var(--fg-dim);
+  font-size: 11px;
+}
+
+/* --- Tooltip（纯 CSS 浮层，无 JS 状态） --- */
+
+.tooltip-wrap {
+  position: relative;
+}
+
+.tooltip {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  margin-bottom: 6px;
+  max-width: 260px;
+  width: max-content;
+  padding: 0.375rem 0.625rem;
+  background: var(--fg);
+  color: var(--bg);
+  border-radius: 4px;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  white-space: normal;
+  text-align: left;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  z-index: 10;
+  transition: opacity 0.15s ease;
+}
+
+.tooltip-wrap:hover .tooltip,
+.tooltip-wrap:focus-within .tooltip {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* --- CodeChip --- */
+
+.code-chip {
+  display: inline-block;
+  padding: 0.125rem 0.5rem;
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+/* --- TradeoffCard --- */
+
+.tradeoff-card {
+  display: grid;
+  gap: 0.375rem;
+  padding: 0.75rem 1rem;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 6px;
+  font-size: 0.875rem;
+}
+
+.tradeoff-row {
+  display: grid;
+  grid-template-columns: 3em 1fr;
+  gap: 0.75rem;
+  align-items: baseline;
+}
+
+.tradeoff-label {
+  color: var(--fg-dim);
+  font-size: 0.75rem;
+}
