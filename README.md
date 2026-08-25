@@ -55,4 +55,4 @@
 
 ## 可视化导览
 
-`site/` 是一个配套的架构导览站（React + Vite）：用交互图拆解 5 个核心子系统（Agent 主循环、工具系统、上下文压缩、权限、启动流程），图节点与文字小节锚点联动，代码片段对应真实源码行号。本地启动：`cd site && npm install && npm run dev`。
+`site/` 是一个配套的架构导览站（React + Vite）：用交互图拆解 5 个核心子系统（Agent 主循环、工具系统、上下文压缩、权限、启动流程），图节点与文字小节锚点联动，代码片段对应真实源码行号。在线访问：<https://ximing.github.io/claude-code-source/>（push 到 main 自动发布）；本地启动：`cd site && npm install && npm run dev`。
