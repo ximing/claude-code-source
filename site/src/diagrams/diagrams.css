@@ -370,6 +370,8 @@
 
 .sm-diagram {
   position: relative;
+  max-width: 100%;
+  overflow-x: auto;
 }
 
 .sm-edges {
@@ -388,9 +390,16 @@
   position: absolute;
 }
 
+.sm-node .node-card {
+  max-width: 200px;
+  white-space: normal;
+}
+
 .sm-node.badge .node-card {
   padding: 0.25rem 0.5rem;
   font-size: 0.75rem;
+  max-width: 140px;
+  overflow-wrap: anywhere;
 }
 
 /* --- OverviewMap（总览页自绘 SVG 总图） --- */
