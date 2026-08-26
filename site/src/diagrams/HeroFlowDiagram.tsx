@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { HeroFlowSpec, HeroNode, HeroHover } from '../content/types'
 import { GaugeBar, GAUGE_HEIGHT } from './GaugeBar'
 import { RichPopover } from './RichPopover'
@@ -60,6 +60,27 @@ export default function HeroFlowDiagram({ spec, flashId }: HeroFlowDiagramProps)
   const [hoverId, setHoverId] = useState<string | null>(null)
   const [pinnedId, setPinnedId] = useState<string | null>(null)
   const [tip, setTip] = useState<Tip | null>(null)
+  const flowRef = useRef<HTMLDivElement>(null)
+
+  // SVG 坐标（viewBox 与像素 1:1）→ viewport 坐标，供 portal 出去的 RichPopover 使用
+  const toViewport = (x: number, y: number) => {
+    const r = flowRef.current?.getBoundingClientRect()
+    return r ? { x: r.left + x, y: r.top + y } : { x, y }
+  }
+
+  // fixed 浮层不随锚点移动：任何滚动（含图容器自身横滚）/缩放时关掉它
+  useEffect(() => {
+    const dismiss = () => {
+      setTip(null)
+      setPinnedId(null)
+    }
+    window.addEventListener('scroll', dismiss, { capture: true, passive: true })
+    window.addEventListener('resize', dismiss, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', dismiss, true)
+      window.removeEventListener('resize', dismiss)
+    }
+  }, [])
 
   const laneIndex = new Map(spec.lanes.map((l, i) => [l.id, i]))
   const nodeById = new Map(spec.nodes.map(n => [n.id, n]))
@@ -112,7 +133,8 @@ export default function HeroFlowDiagram({ spec, flashId }: HeroFlowDiagramProps)
 
   const showTip = (n: HeroNode) => {
     const g = geom.get(n.id)!
-    setTip({ x: g.cx, y: g.cy - g.h / 2, hover: n.hover, title: n.label })
+    const v = toViewport(g.cx, g.cy - g.h / 2)
+    setTip({ x: v.x, y: v.y, hover: n.hover, title: n.label })
   }
   const onNodeEnter = (n: HeroNode) => {
     setHoverId(n.id)
@@ -236,7 +258,7 @@ export default function HeroFlowDiagram({ spec, flashId }: HeroFlowDiagramProps)
 
   return (
     <div className="hero-flow-scroll">
-      <div className="hero-flow" style={{ width, height }}>
+      <div className="hero-flow" ref={flowRef} style={{ width, height }}>
         <svg
           viewBox={`0 0 ${width} ${height}`}
           width={width}
@@ -262,7 +284,11 @@ export default function HeroFlowDiagram({ spec, flashId }: HeroFlowDiagramProps)
             <GaugeBar
               gauge={spec.gauge}
               width={width}
-              onHover={t => setTip(t ? { x: t.x, y: t.y, hover: { what: t.text }, title: t.title } : null)}
+              onHover={t => {
+                if (!t) return setTip(null)
+                const v = toViewport(t.x, t.y)
+                setTip({ x: v.x, y: v.y, hover: { what: t.text }, title: t.title })
+              }}
             />
           )}
 
@@ -300,9 +326,15 @@ export default function HeroFlowDiagram({ spec, flashId }: HeroFlowDiagramProps)
                     tabIndex={0}
                     role="img"
                     aria-label={e.hover}
-                    onMouseEnter={() => setTip({ x: lx, y: ly, hover: { what: e.hover! } })}
+                    onMouseEnter={() => {
+                      const v = toViewport(lx, ly)
+                      setTip({ x: v.x, y: v.y, hover: { what: e.hover! } })
+                    }}
                     onMouseLeave={() => !pinnedId && setTip(null)}
-                    onFocus={() => setTip({ x: lx, y: ly, hover: { what: e.hover! } })}
+                    onFocus={() => {
+                      const v = toViewport(lx, ly)
+                      setTip({ x: v.x, y: v.y, hover: { what: e.hover! } })
+                    }}
                     onBlur={() => !pinnedId && setTip(null)}
                   >
                     <circle cx={lx} cy={ly + 4} r={12} fill="transparent" />

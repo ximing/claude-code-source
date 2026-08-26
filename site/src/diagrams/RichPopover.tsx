@@ -1,17 +1,19 @@
 import { useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import type { HeroHover } from '../content/types'
 
 interface RichPopoverProps {
   hover: HeroHover
   title?: string
-  /** 锚点坐标（相对定位容器的 px） */
+  /** 锚点坐标（viewport px；组件 portal 到 body 并用 fixed 定位，脱离一切 overflow 容器） */
   x: number
   y: number
 }
 
 /**
  * 富文本分区浮层：what/why/tradeoff/numbers/source 分区，max-width 360px。
- * 定位复用 OverviewMap map-tip 自绘模式 + 视口钳制（越界平移、上方无空间则翻到下方）。
+ * portal 到 document.body + position: fixed——图容器有 overflow-x: auto，
+ * 渲染在容器内的 absolute 浮层会被裁掉超出的部分；portal 后视口钳制才有意义。
  */
 export function RichPopover({ hover, title, x, y }: RichPopoverProps) {
   const ref = useRef<HTMLDivElement>(null)
@@ -27,7 +29,7 @@ export function RichPopover({ hover, title, x, y }: RichPopoverProps) {
     setAdjust({ dx, flip: rect.top < 8 })
   }, [x, y, hover])
 
-  return (
+  return createPortal(
     <div
       ref={ref}
       className="rich-popover"
@@ -68,6 +70,7 @@ export function RichPopover({ hover, title, x, y }: RichPopoverProps) {
         </div>
       )}
       {hover.source && <code className="rich-popover-source">{hover.source}</code>}
-    </div>
+    </div>,
+    document.body,
   )
 }

@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 
 export const layerNames = [
@@ -210,9 +211,26 @@ interface Tip {
 
 export default function OverviewMap() {
   const [tip, setTip] = useState<Tip | null>(null)
+  const mapRef = useRef<HTMLDivElement>(null)
 
-  const show = (node: OverviewNode) =>
-    setTip({ x: nodeX(node) + NODE_W / 2, y: nodeY(node), text: node.why })
+  // 滚动（含容器横滚）/缩放时 fixed 浮层不随锚点移动，直接关掉
+  useEffect(() => {
+    const dismiss = () => setTip(null)
+    window.addEventListener('scroll', dismiss, { capture: true, passive: true })
+    window.addEventListener('resize', dismiss, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', dismiss, true)
+      window.removeEventListener('resize', dismiss)
+    }
+  }, [])
+
+  const show = (node: OverviewNode) => {
+    // SVG 坐标 1:1 → viewport 坐标，浮层 portal 到 body 脱离 overflow 容器
+    const r = mapRef.current?.getBoundingClientRect()
+    const ox = r ? r.left : 0
+    const oy = r ? r.top : 0
+    setTip({ x: ox + nodeX(node) + NODE_W / 2, y: oy + nodeY(node), text: node.why })
+  }
   const hide = () => setTip(null)
 
   const renderNode = (node: OverviewNode) => {
@@ -286,7 +304,7 @@ export default function OverviewMap() {
   }
 
   return (
-    <div className="overview-map" style={{ width: 1160, height: 780 }}>
+    <div className="overview-map" ref={mapRef} style={{ width: 1160, height: 780 }}>
       <svg
         viewBox="0 0 1160 780"
         width={1160}
@@ -357,18 +375,20 @@ export default function OverviewMap() {
         {overviewNodes.map(renderNode)}
       </svg>
 
-      {tip && (
-        <div
-          className="map-tip"
-          style={{
-            left: tip.x,
-            top: tip.y - 8,
-            transform: 'translate(-50%, -100%)',
-          }}
-        >
-          {tip.text}
-        </div>
-      )}
+      {tip &&
+        createPortal(
+          <div
+            className="map-tip"
+            style={{
+              left: tip.x,
+              top: tip.y - 8,
+              transform: 'translate(-50%, -100%)',
+            }}
+          >
+            {tip.text}
+          </div>,
+          document.body,
+        )}
     </div>
   )
 }

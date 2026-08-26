@@ -473,7 +473,7 @@
 }
 
 .map-tip {
-  position: absolute;
+  position: fixed;
   max-width: 240px;
   width: max-content;
   padding: 0.375rem 0.625rem;
@@ -991,7 +991,7 @@ a.overview-list-card:hover {
 /* --- RichPopover --- */
 
 .rich-popover {
-  position: absolute;
+  position: fixed;
   max-width: 360px;
   width: max-content;
   padding: 0.625rem 0.875rem;
