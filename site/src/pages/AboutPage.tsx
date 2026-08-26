@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { articles, articleByIndex, shortTitle } from '../content/articles'
+import { subsystems } from '../content/subsystems'
 import { sourceStats, topLevelDirs } from '../content/stats'
 
 interface ReadingPath {
@@ -14,14 +15,10 @@ const readingPaths: ReadingPath[] = [
   { name: '取舍线', desc: '设计权衡最集中的四篇', steps: [6, 14, 15, 20] },
 ]
 
-/** 已实现子系统页的 5 篇 → 站内路由 */
-const subsystemLinks: Record<number, string> = {
-  1: 'bootstrap',
-  2: 'agent-loop',
-  4: 'tool-system',
-  11: 'permission',
-  9: 'compaction',
-}
+/** 从子系统注册表派生：文章序号 → 站内路由（20 篇全覆盖） */
+const subsystemLinks: Record<number, string> = Object.fromEntries(
+  subsystems.map(s => [s.articleRef.index, s.id]),
+)
 
 export default function AboutPage() {
   return (
